@@ -394,7 +394,7 @@ const ALL_APPS = [
   {
     id: "app_pre_joining",
     title: "Pre-Joining Candidate Portal",
-    tabId: 35,
+    tabId: 37,
     icon: <LuUserCheck className="text-emerald-600" />,
     route: "/pre-joining",
     roles: ALL_STAFF_ROLES,
@@ -786,9 +786,17 @@ const AppNavbar = () => {
     };
 
     const handleTabsUpdated = (e) => {
+      const targetCode = e.detail?.employee_code;
+      const myCode = getCookie("employeeCode") || localStorage.getItem("employeeCode") || "";
+      if (targetCode && myCode && String(targetCode).toLowerCase().trim() !== String(myCode).toLowerCase().trim()) {
+        return;
+      }
       checkLogin();
       if (e.detail?.enabled_tabs !== undefined) {
         setEnabledTabsState(e.detail.enabled_tabs);
+      }
+      if (e.detail?.tabs_enabled !== undefined) {
+        setTabsEnabledState(e.detail.tabs_enabled === true || e.detail.tabs_enabled === "true");
       }
     };
 
@@ -962,76 +970,64 @@ const AppNavbar = () => {
         if (isDepartmentHeadOrManager()) {
           return [
             { to: "/hod/dashboard", label: "Dashboard" },
-            { to: "/attendance", label: "Attendance" },
-            { to: "/requisition", label: "Requisition" },
+            { to: "/attendance", label: "Attendance", tabId: 1 },
+            { to: "/requisition", label: "Requisition", tabId: 17 },
             // { to: "/schedule", label: "Department Shifts" },
-            { to: profRoute, label: "My Profile" },
+            { to: profRoute, label: "My Profile", tabId: 4 },
           ];
         }
         return [
           { to: "/employee/dashboard", label: "Dashboard" },
-          { to: "/attendance", label: "My Attendance" },
-          { to: "/leave", label: "Leaves" },
+          { to: "/attendance", label: "My Attendance", tabId: 1 },
+          { to: "/leave", label: "Leaves", tabId: 2 },
           // { to: "/claims", label: "My Claims" },
-          { to: profRoute, label: "My Profile" },
+          { to: profRoute, label: "My Profile", tabId: 4 },
         ];
       case "hod":
       case "manager":
       case "teamlead":
         return [
           { to: "/hod/dashboard", label: "Dashboard" },
-          { to: "/attendance", label: "Attendance" },
-          { to: "/claims", label: "Team Claims" },
-          { to: "/requisition", label: "Requisition" },
-          { to: "/approvals", label: "Approvals" },
-          { to: profRoute, label: "My Profile" },
+          { to: "/attendance", label: "Attendance", tabId: 1 },
+          { to: "/claims", label: "Team Claims", tabId: 21 },
+          { to: "/requisition", label: "Requisition", tabId: 17 },
+          { to: "/approvals", label: "Approvals", tabId: 29 },
+          { to: profRoute, label: "My Profile", tabId: 4 },
         ];
       default:
         if (isDepartmentHeadOrManager()) {
           return [
             { to: "/hod/dashboard", label: "Dashboard" },
-            { to: "/attendance", label: "Attendance" },
-            { to: "/requisition", label: "Requisition" },
-            { to: "/approvals", label: "Approvals" },
-            { to: profRoute, label: "My Profile" },
+            { to: "/attendance", label: "Attendance", tabId: 1 },
+            { to: "/requisition", label: "Requisition", tabId: 17 },
+            { to: "/approvals", label: "Approvals", tabId: 29 },
+            { to: profRoute, label: "My Profile", tabId: 4 },
           ];
         }
         return [
           { to: "/employee/dashboard", label: "Dashboard" },
-          { to: "/attendance", label: "Attendance" },
-          { to: "/leave", label: "Leaves" },
-          { to: "/claims", label: "My Claims" },
-          { to: profRoute, label: "My Profile" },
+          { to: "/attendance", label: "Attendance", tabId: 1 },
+          { to: "/leave", label: "Leaves", tabId: 2 },
+          { to: "/claims", label: "My Claims", tabId: 21 },
+          { to: profRoute, label: "My Profile", tabId: 4 },
         ];
     }
   };
 
-  const navLinks = getNavLinks();
-
-  // Filter All Apps strictly by active Role, Search Keyword & Employee's Configured Tabs
+  // Filter All Apps & Navbar Links strictly by active Role, Search Keyword & Employee's Configured Tabs
   const rawRole = (role || "").toLowerCase();
   const userRole = rawRole === "employees" ? "employee" : rawRole;
   const searchTrimmed = appSearch.trim().toLowerCase();
+  const isAdminOrExecRole = ["hr", "admin", "management", "ceo", "coo", "hrmanager"].includes(userRole);
 
   // Retrieve the configured tab IDs set by HR (via enabled_tabs / tabs_enabled)
   const configuredTabIds = (() => {
-    // 1. If tabs_enabled is true or administrative role, full access to all modules
-    const isFullAccess =
-      tabsEnabledState === true ||
-      tabsEnabledState === "true" ||
-      ["hr", "admin", "management", "ceo", "coo", "hrmanager"].includes(userRole) ||
-      (() => {
-        const raw = localStorage.getItem("tabs_enabled");
-        if (raw !== null && raw !== undefined) return raw === "true";
-        const u = getAuthUser();
-        return u?.tabs_enabled === true || u?.tabs_enabled === "true";
-      })();
-
-    if (isFullAccess) {
+    // 1. Administrative / Executive roles always get full access
+    if (isAdminOrExecRole) {
       return new Set(ALL_APPS.map((a) => a.tabId).filter(Boolean));
     }
 
-    // 2. Read explicit enabled_tabs set by HR
+    // 2. Read explicit enabled_tabs set by HR (takes strict precedence when present)
     let rawTabs = localStorage.getItem("enabled_tabs");
     if (rawTabs === undefined || rawTabs === null) {
       rawTabs = enabledTabsState;
@@ -1059,9 +1055,29 @@ const AppNavbar = () => {
       }
     }
 
-    // 3. Fallback standard default tabs if not explicitly set
+    // 3. If no explicit enabled_tabs list is set and tabs_enabled is true, grant all tabs
+    const isTabsEnabledFlag =
+      tabsEnabledState === true ||
+      tabsEnabledState === "true" ||
+      (() => {
+        const raw = localStorage.getItem("tabs_enabled");
+        if (raw !== null && raw !== undefined) return raw === "true";
+        const u = getAuthUser();
+        return u?.tabs_enabled === true || u?.tabs_enabled === "true";
+      })();
+
+    if (isTabsEnabledFlag) {
+      return new Set(ALL_APPS.map((a) => a.tabId).filter(Boolean));
+    }
+
+    // 4. Fallback standard default tabs if not explicitly set
     return new Set([1, 2, 3, 4, 8, 9, 10, 11, 12, 14, 16, 21, 22]);
   })();
+
+  const navLinks = getNavLinks().filter((link) => {
+    if (isAdminOrExecRole || !link.tabId) return true;
+    return configuredTabIds.has(link.tabId);
+  });
 
   const filteredApps = ALL_APPS.filter((app) => {
     // Check role authorization if specified
@@ -1462,7 +1478,7 @@ const AppNavbar = () => {
               No modules found matching "{appSearch}"
             </div>
           ) : (
-            <div className="grid grid-cols-4 gap-2 min-h-[196px]">
+            <div className="grid grid-cols-4 gap-2 content-start">
               {paginatedApps.map((app) => (
                 <div
                   key={app.id}

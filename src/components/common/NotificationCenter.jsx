@@ -464,30 +464,30 @@ export default function NotificationCenter({ className = "" }) {
 
       {/* NOTIFICATION CENTER FLYOUT PANEL */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 md:w-[400px] origin-top-right rounded-2xl border border-slate-200 bg-white shadow-2xl transition-all duration-200 dark:border-slate-800 dark:!bg-slate-900 z-50 overflow-hidden animate-fade-in">
+        <div className="fixed inset-x-3 top-[70px] sm:inset-x-auto sm:left-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-96 md:w-[400px] max-w-[calc(100vw-1.5rem)] origin-top sm:origin-top-right rounded-2xl border border-slate-200 bg-white shadow-2xl transition-all duration-200 dark:border-slate-800 dark:!bg-slate-900 z-50 overflow-hidden animate-fade-in">
           {/* HEADER */}
-          <div className="flex items-center justify-between p-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/90">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+          <div className="flex items-center justify-between gap-2 p-3 sm:p-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/90">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="font-bold text-slate-900 dark:text-slate-100 text-sm whitespace-nowrap">
                 Notifications
               </span>
               {unreadCount > 0 ? (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 whitespace-nowrap">
                   {unreadCount} New
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 whitespace-nowrap">
                   All Caught Up
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={handleMarkAllAsRead}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 px-2 py-1 rounded-md hover:bg-blue-50 dark:hover:bg-slate-800 transition"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 px-1.5 sm:px-2 py-1 rounded-md hover:bg-blue-50 dark:hover:bg-slate-800 transition whitespace-nowrap"
                   title="Mark all as read"
                 >
                   <LuCheckCheck className="h-3.5 w-3.5" />
@@ -541,7 +541,7 @@ export default function NotificationCenter({ className = "" }) {
           </div>
 
           {/* NOTIFICATION LIST */}
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[380px] overflow-y-auto overflow-x-hidden scrollbar-thin">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[55vh] sm:max-h-[380px] overflow-y-auto overflow-x-hidden scrollbar-thin">
             {loading && notifications.length === 0 ? (
               <div className="p-6 text-center space-y-2">
                 <div className="flex items-center justify-center">
@@ -601,7 +601,7 @@ export default function NotificationCenter({ className = "" }) {
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2 leading-relaxed break-words">
                       {item.message}
                     </p>
-                    <div className="flex items-center gap-2 mt-1.5 text-[10px] text-slate-400">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-[10px] text-slate-400">
                       <span>{formatTimeAgo(item.created_at)}</span>
                       {item.category && (
                         <>
@@ -630,7 +630,7 @@ export default function NotificationCenter({ className = "" }) {
                     <button
                       type="button"
                       onClick={(e) => handleDismiss(item.id, e)}
-                      className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition"
+                      className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition"
                       title="Dismiss notification"
                     >
                       <LuX className="h-3 w-3" />

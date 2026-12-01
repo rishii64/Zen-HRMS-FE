@@ -1725,16 +1725,14 @@ const ManageEmployees = () => {
       return;
     }
     let currentTabs = [1, 2, 3, 4, 8, 9, 10, 11, 12, 14, 16, 21]; // default standard tabs
-    if (emp.enabled_tabs) {
-      let parsed = [];
-      if (typeof emp.enabled_tabs === "string") {
-        parsed = emp.enabled_tabs.split(",").map(id => parseInt(id.trim(), 10)).filter(id => !isNaN(id));
-      } else if (Array.isArray(emp.enabled_tabs)) {
-        parsed = emp.enabled_tabs.map(Number).filter(id => !isNaN(id));
-      }
-      if (parsed.length > 0) currentTabs = parsed;
-    } else if (emp.tabs_enabled) {
+    if (emp.tabs_enabled) {
       currentTabs = ALL_TABS.map(t => t.id);
+    } else if (emp.enabled_tabs !== undefined && emp.enabled_tabs !== null) {
+      if (typeof emp.enabled_tabs === "string") {
+        currentTabs = emp.enabled_tabs.split(",").map(id => parseInt(id.trim(), 10)).filter(id => !isNaN(id));
+      } else if (Array.isArray(emp.enabled_tabs)) {
+        currentTabs = emp.enabled_tabs.map(Number).filter(id => !isNaN(id));
+      }
     }
     setTabSearch("");
     setTabCategoryFilter("All");
@@ -1762,7 +1760,7 @@ const ManageEmployees = () => {
         setEmployees(prev =>
           prev.map(emp =>
             (emp.employee_code || emp.employee_id) === empCode
-              ? { ...emp, enabled_tabs: newTabsStr }
+              ? { ...emp, enabled_tabs: newTabsStr, tabs_enabled: false }
               : emp
           )
         );
@@ -1772,9 +1770,10 @@ const ManageEmployees = () => {
         const myCode = localStorage.getItem("employeeCode");
         if (myCode && String(myCode).toLowerCase().trim() === String(empCode).toLowerCase().trim()) {
           localStorage.setItem("enabled_tabs", newTabsStr);
+          localStorage.setItem("tabs_enabled", "false");
         }
         window.dispatchEvent(new CustomEvent("tabsUpdated", {
-          detail: { employee_code: empCode, enabled_tabs: newTabsStr, selectedTabs: tabsModal.selectedTabs }
+          detail: { employee_code: empCode, enabled_tabs: newTabsStr, tabs_enabled: false, selectedTabs: tabsModal.selectedTabs }
         }));
       } else {
         toast.error(data.error || "Failed to update tabs");
@@ -2241,9 +2240,11 @@ const ManageEmployees = () => {
               const initials = getInitials(emp.name);
               const avatarSrc = getEmployeeAvatar(emp);
 
-              const tabCount = emp.enabled_tabs
-                ? emp.enabled_tabs.split(",").filter(Boolean).length
-                : (emp.tabs_enabled ? ALL_TABS.length : 4);
+              const tabCount = emp.tabs_enabled
+                ? ALL_TABS.length
+                : (emp.enabled_tabs !== undefined && emp.enabled_tabs !== null
+                  ? String(emp.enabled_tabs).split(",").filter(Boolean).length
+                  : 4);
 
               return (
                 <Col key={emp.employee_code || idx}>
@@ -2471,9 +2472,11 @@ const ManageEmployees = () => {
                   const ringColor = getRingColor(emp.employee_code || emp.name, idx);
                   const isOnline = emp.status === "Active";
                   const avatarSrc = getEmployeeAvatar(emp);
-                  const tabCount = emp.enabled_tabs
-                    ? emp.enabled_tabs.split(",").filter(Boolean).length
-                    : (emp.tabs_enabled ? ALL_TABS.length : 4);
+                  const tabCount = emp.tabs_enabled
+                    ? ALL_TABS.length
+                    : (emp.enabled_tabs !== undefined && emp.enabled_tabs !== null
+                      ? String(emp.enabled_tabs).split(",").filter(Boolean).length
+                      : 4);
 
                   return (
                     <tr key={emp.employee_code || idx}>
@@ -3969,7 +3972,7 @@ const ManageEmployees = () => {
                         <div className="d-flex justify-content-between align-items-center border-bottom mb-1 pb-1">
                           <small className="text-muted fw-bold text-nowrap me-2">Tabs Enabled:</small>
                           <div className="d-flex align-items-center gap-1">
-                            <small className="fw-bold">{emp.enabled_tabs ? emp.enabled_tabs.split(",").filter(Boolean).length : (emp.tabs_enabled ? ALL_TABS.length : 4)} Tabs</small>
+                            <small className="fw-bold">{emp.tabs_enabled ? ALL_TABS.length : (emp.enabled_tabs !== undefined && emp.enabled_tabs !== null ? String(emp.enabled_tabs).split(",").filter(Boolean).length : 4)} Tabs</small>
                             {(isAdmin || isHR) && (
                               <Button
                                 variant="link"

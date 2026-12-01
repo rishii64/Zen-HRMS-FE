@@ -125,6 +125,26 @@ export default function UnifiedDashboard() {
 
   useEffect(() => {
     fetchDashboardData();
+    const handleTabsUpdated = (e) => {
+      const targetCode = e.detail?.employee_code;
+      const myCode = localStorage.getItem("employeeCode") || "";
+      if (targetCode && myCode && String(targetCode).toLowerCase().trim() !== String(myCode).toLowerCase().trim()) {
+        return;
+      }
+      if (e.detail?.enabled_tabs !== undefined) {
+        setEmployee((prev) =>
+          prev
+            ? {
+                ...prev,
+                enabled_tabs: e.detail.enabled_tabs,
+                tabs_enabled: e.detail.tabs_enabled !== undefined ? (e.detail.tabs_enabled === true || e.detail.tabs_enabled === "true") : false,
+              }
+            : prev
+        );
+      }
+    };
+    window.addEventListener("tabsUpdated", handleTabsUpdated);
+    return () => window.removeEventListener("tabsUpdated", handleTabsUpdated);
   }, []);
 
   // State for view mode for leadership/management roles: "management" | "workspace"

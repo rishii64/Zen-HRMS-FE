@@ -30,6 +30,7 @@ import {
   LuTableProperties,
   LuBrainCircuit,
   LuFileText,
+  LuRotateCcw,
 } from "react-icons/lu";
 import { FaListCheck } from "react-icons/fa6";
 
@@ -451,15 +452,34 @@ export default function EmployeeModulesView({ employee = {} }) {
       linkTo: "/hr/leaves",
       onClick: () => navigate("/hr/leaves"),
     },
+    {
+      id: 37,
+      title: "Pre-Joining Candidate Portal",
+      desc: "Issue 7-day secure links for newly hired candidates to self-upload KYC, relieving letters, and bank details.",
+      btnText: "Open Pre-Joining",
+      icon: <LuUserCheck size={24} />,
+      iconBg: "rgba(16, 185, 129, 0.08)",
+      iconColor: "#10b981",
+      isLink: true,
+      linkTo: "/pre-joining",
+      onClick: () => navigate("/pre-joining"),
+    },
+    {
+      id: 38,
+      title: "Attendance Regularization & Reversal",
+      desc: "Request missed punch corrections, client on-duty hours, or discrepancy reversals with HR approval.",
+      btnText: "Open Regularization",
+      icon: <LuRotateCcw size={24} />,
+      iconBg: "rgba(37, 99, 235, 0.08)",
+      iconColor: "#2563eb",
+      isLink: true,
+      linkTo: "/attendance-regularization",
+      onClick: () => navigate("/attendance-regularization"),
+    },
   ];
 
   const enabledTabIds = (() => {
-    // 1. If tabs_enabled is true, all 20 modules are granted
-    if (employee?.tabs_enabled || localStorage.getItem("tabs_enabled") === "true") {
-      return quickActions.map((a) => a.id);
-    }
-
-    // 2. Check employee.enabled_tabs or localStorage
+    // 1. Strictly check employee.enabled_tabs or localStorage first (configured by HR)
     const rawTabs =
       employee && employee.enabled_tabs !== undefined && employee.enabled_tabs !== null
         ? employee.enabled_tabs
@@ -476,6 +496,11 @@ export default function EmployeeModulesView({ employee = {} }) {
       } else if (Array.isArray(rawTabs)) {
         return rawTabs.map(Number).filter((id) => !isNaN(id));
       }
+    }
+
+    // 2. If no explicit enabled_tabs list is set and tabs_enabled is true, all modules are granted
+    if (employee?.tabs_enabled || localStorage.getItem("tabs_enabled") === "true") {
+      return quickActions.map((a) => a.id);
     }
 
     // 3. Standard default modules
